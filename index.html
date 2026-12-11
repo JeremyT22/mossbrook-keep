@@ -143,9 +143,9 @@ const ABILITIES = {
 };
 
 const DIFFS = {
-  easy:   { label: 'Easy',   lives: 30, goldMul: 1.35, hpMul: 0.65, timer: 40, extra: 2, bDmg: 75, bHits: 12, startCd: 10, blurb: 'Great for little defenders' },
-  normal: { label: 'Normal', lives: 20, goldMul: 1,    hpMul: 1,    timer: 25, extra: 5, bDmg: 55, bHits: 7,  startCd: 18, blurb: 'A proper challenge' },
-  hard:   { label: 'Hard',   lives: 12, goldMul: 0.95, hpMul: 1.07, timer: 20, extra: 8, bDmg: 45, bHits: 5,  startCd: 24, blurb: 'For tower defence experts' },
+  easy:   { label: 'Easy',   lives: 30, goldMul: 1.35, hpMul: 0.65, timer: 40, extra: 2, ramp: 0.6, fade: 0.2, bDmg: 75, bHits: 12, startCd: 10, blurb: 'Great for little defenders' },
+  normal: { label: 'Normal', lives: 20, goldMul: 1,    hpMul: 1,    timer: 25, extra: 5, ramp: 1.1, fade: 0.3, bDmg: 55, bHits: 7,  startCd: 18, blurb: 'A proper challenge' },
+  hard:   { label: 'Hard',   lives: 12, goldMul: 0.95, hpMul: 1.07, timer: 20, extra: 8, ramp: 1.3, fade: 0.35, bDmg: 45, bHits: 5,  startCd: 24, blurb: 'For tower defence experts' },
 };
 
 // ===================================================================
@@ -484,8 +484,8 @@ const LEVELS = [
     towers: ['archer', 'mage', 'workshop', 'cannon', 'ballista'], abil: ['boulder', 'freeze'],
     intro: [], chapter: 2,
     waves: [
-      [['bat',  10,  0.75,  0,  0]],
-      [['bat',  16,  0.67,  0,  0]],
+      [['slime',  14,  0.75,  0,  0]],
+      [['slime',  22,  0.67,  0,  0]],
       [['crab',  4,  0.99,  0,  0],  ['wisp',  8,  0.95,  4,  0]],
       [['crab',  6,  0.8,  0,  0],  ['bigslime',  5,  1.32,  1,  0]],
       [['crab',  7,  0.78,  0,  0],  ['wisp',  15,  0.7,  2,  0]],
@@ -589,7 +589,7 @@ const LEVELS = [
     towers: ['archer', 'mage', 'workshop', 'cannon', 'ballista'], abil: ['boulder', 'freeze'],
     intro: [], chapter: 2,
     waves: [
-      [['bat',  14,  0.65,  0,  0]],
+      [['slime',  20,  0.65,  0,  0]],
       [['crab',  6,  1.01,  0,  1]],
       [['shroom',  5,  0.93,  0,  0],  ['crab',  5,  0.87,  4,  1]],
       [['shroom',  6,  0.89,  0,  1],  ['mole',  8,  0.88,  4,  0]],
@@ -679,7 +679,7 @@ const LEVELS = [
     towers: ['archer', 'mage', 'workshop', 'cannon', 'ballista'], abil: ['boulder', 'freeze'],
     intro: [], chapter: 2,
     waves: [
-      [['bat',  13,  0.75,  0,  0]],
+      [['slime',  18,  0.75,  0,  0]],
       [['shroom',  5,  1.22,  0,  1]],
       [['ghost',  5,  0.84,  0,  0],  ['shroom',  4,  1.03,  6,  1]],
       [['bat',  19,  0.73,  0,  1],  ['ghost',  8,  0.8,  3,  0]],
@@ -772,6 +772,9 @@ const LEVELS = [
       [['sorcerer',  1,  1,  4,  0],  ['mummy',  30,  0.74,  0,  1],  ['ghost',  30,  0.48,  6,  0]],
     ] },
 ].map((L, i) => Object.assign(L, GEO[i]));
+const RAMP_MUL = { 9: 1.3 };
+// creep strength per level for easy, normal and hard, calibrated with the test bots
+const CAL = {"0": [1.579, 1.195, 1.071], "1": [1.744, 1.278, 1.214], "2": [1.82, 1.334, 1.267], "3": [1.741, 1.276, 1.212], "4": [1.85, 1.295, 1.116], "5": [1.71, 1.253, 1.19], "6": [1.826, 1.338, 1.271], "7": [1.741, 1.276, 1.212], "8": [1.747, 1.136, 1.027], "9": [1.798, 1.318, 1.252], "10": [1.939, 1.421, 1.35], "11": [1.412, 1.035, 0.983], "12": [1.847, 1.23, 1.181], "13": [2.127, 1.559, 1.481], "14": [1.273, 0.933, 0.886], "15": [1.352, 0.991, 0.941], "16": [2.192, 2.086, 1.861], "17": [1.255, 0.92, 0.874], "18": [1.28, 0.938, 0.891], "19": [2.107, 1.544, 1.467], "20": [1.531, 1.122, 0.866], "21": [1.786, 1.309, 1.244], "22": [1.872, 1.372, 1.303], "23": [1.393, 1.021, 0.97], "24": [0.868, 0.967, 0.848]};
 
 const THEMES = {
   meadow:  { g1: '#93d163', g2: '#74b54a', tuft: '#4e8f36', patchL: 'rgba(180,225,120,0.35)', patchD: 'rgba(60,120,40,0.22)', edge: '#8f6a3e', road: '#d8b273', mid: 'rgba(236,208,150,0.55)', fleck1: 'rgba(140,105,60,0.5)', fleck2: 'rgba(245,228,190,0.7)', stone: ['#b9b2a4', '#a39b8c', '#c9c2b4'], roof: '#3c6fd6', amb: 'pollen', clouds: true },
@@ -920,7 +923,17 @@ function buildWaves(L, D) {
     let groups = base[i];
     if (lastOcc[i] !== j) groups = groups.filter(g => !ENEMIES[g[0]].boss).map(g => [g[0], Math.max(1, Math.ceil(g[1] * 0.8)), g[2], g[3], g[4]]);
     if (!groups.length) groups = [['slime', 10, 0.8, 0]];
-    return { groups, f: j * (base.length - 1) / (N - 1) };
+    const f = j / Math.max(1, N - 1);
+    if (f > 0.5 && !groups.some(g => ENEMIES[g[0]].boss)) {
+      const R = mulberry(L.name.length * 131 + j * 17), have = new Set(groups.map(g => g[0]));
+      const pool = []; for (const w of base) for (const g of w) if (!ENEMIES[g[0]].boss && g[0] !== 'mender' && !have.has(g[0])) pool.push(g);
+      if (pool.length) {
+        const g = pool[Math.floor(R() * pool.length)], roads = L.paths.length;
+        const used = new Set(groups.map(x => x[4] || 0)), road = roads > 1 ? (used.has(1) && !used.has(0) ? 0 : 1) : 0;
+        groups = groups.concat([[g[0], Math.max(2, Math.round(g[1] * (0.3 + 0.4 * f))), g[2], 3 + Math.floor(R() * 5), road]]);
+      }
+    }
+    return { groups, f: j * (base.length - 1) / (N - 1), p: f };
   });
 }
 function newGame(levelIdx, diffKey) {
@@ -960,7 +973,8 @@ function roll(st) {
   return d;
 }
 function towerAtSpot(i) { return G.towers.find(t => t.spot === i); }
-function upCost(t, br) { const n = node(t, t.path + br); return n ? Math.round(n.cost * buffsFor(t.spot, t.type).cost) : null; }
+const UP_MUL = [1, 1.2, 1.5];
+function upCost(t, br) { const p = t.path + br, n = node(t, p); return n ? Math.round(n.cost * UP_MUL[p.length] * buffsFor(t.spot, t.type).cost / 5) * 5 : null; }
 
 function buildTower(spot, type) {
   if (!LV.towers.includes(type) || towerAtSpot(spot)) return false;
@@ -1000,10 +1014,13 @@ function startWave() {
   G.banner = { text: G.wave === G.waves.length ? 'Final wave!' : 'Wave ' + G.wave, t: 2.2 };
   sfx('horn');
 }
+function waveScale(f, D, lvl) { const early = f < 0.25 ? 0.88 + 0.12 * f / 0.25 : 1, lf = Math.min(1, 0.45 + 0.11 * (lvl || 0)) * (RAMP_MUL[lvl] || 1); return early * (1 + D.ramp * lf * Math.pow(Math.max(0, (f - 0.3) / 0.7), 1.5)); }
 function spawnEnemy(type, road, d, hpScale) {
   const def = ENEMIES[type], P = LV.P[Math.min(road, LV.P.length - 1)];
-  const hp = def.hp * G.D.hpMul * (LV.hpMul || 1) * (1 + 0.025 * (G.waves[G.wave - 1] ? G.waves[G.wave - 1].f : 0)) * (hpScale || 1);
-  const e = { type, def, P, hp, max: hp, d: d || 0, lat: def.boss ? 0 : rnd(-13, 13), x: 0, y: 0, slowT: 0, slowF: 1, stunT: 0, iceT: 0, burnT: 0, burnD: 0, curseT: 0, healCd: 1.5, burrowT: 2.5, under: false, dead: false, seed: Math.random() * 10, dir: 1, fly: !!def.fly, hitT: 0 };
+  const wf = G.waves[G.wave - 1] ? G.waves[G.wave - 1].p : 0;
+  const ws = waveScale(wf, G.D, G.level), old = 1 + 0.025 * (G.waves[G.wave - 1] ? G.waves[G.wave - 1].f : 0);
+  const hp = def.hp * G.D.hpMul * (LV.hpMul || 1) * (LV.cal || (CAL[G.level] ? CAL[G.level][['easy', 'normal', 'hard'].indexOf(G.diffKey)] : 1)) * (def.boss ? old : ws) * (hpScale || 1);
+  const e = { type, def, P, hp, max: hp, d: d || 0, lat: def.boss ? 0 : rnd(-13, 13), x: 0, y: 0, slowT: 0, slowF: 1, stunT: 0, iceT: 0, burnT: 0, burnD: 0, curseT: 0, healCd: 1.5, burrowT: 2.5, under: false, dead: false, seed: Math.random() * 10, dir: 1, fly: !!def.fly, hitT: 0, gf: wf };
   placeEnemy(e);
   G.enemies.push(e);
   if (def.boss) G.banner = { text: 'The ' + def.name + ' is coming!', t: 3 };
@@ -1026,10 +1043,11 @@ function damage(e, amt, dtype, quiet) {
 }
 function kill(e) {
   e.dead = true;
-  G.gold += e.def.gold;
+  const bounty = Math.max(1, Math.round(e.def.gold * (LV.chapter === 2 ? 0.8 : 1) * (1 - G.D.fade * (e.gf || 0))));
+  G.gold += bounty;
   const vy = e.y - (e.fly ? 28 : 0);
   G.parts.push({ k: 'coin', x: e.x, y: vy - 10, sx: e.x, sy: vy - 10, life: 0.7, max: 0.7 });
-  popup('+' + e.def.gold, e.x, vy - 24, '#ffd84a');
+  popup('+' + bounty, e.x, vy - 24, '#ffd84a');
   puff(e.x, vy, e.def.col, e.def.boss ? 40 : 9);
   const ca = creepReady(e.type); if (ca) G.parts.push({ k: 'corpse', img: ca.img, x: e.x, y: vy + e.def.r * 0.6, r: e.def.r, size: ca.size, dir: e.dir, spin: (Math.random() < 0.5 ? -1 : 1) * rnd(4, 7), vy: -rnd(90, 140), life: 0.55, max: 0.55 });
   G.parts.push({ k: 'ring', x: e.x, y: vy, r: 4, R: e.def.r * 1.6, life: 0.25, max: 0.25, col: '255,255,255' });
@@ -2789,7 +2807,7 @@ window.__td = {
   spawn: (t, road, d) => spawnEnemy(t, road || 0, d || 0),
   setUI: v => { UI = v; }, get UI() { return UI; }, cam, zoomAt, toWorld, toScreen,
   unlockAll: () => { SAVE.unlocked = LEVELS.length; save(); },
-  hold: () => { HOLD = true; }, film: dt => { animT += dt; update(dt); updAmbient(dt); render(); },
+  setCal: (i, m) => { LEVELS[i].cal = m; }, hold: () => { HOLD = true; }, film: dt => { animT += dt; update(dt); updAmbient(dt); render(); },
 };
 }
 </script>
