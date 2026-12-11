@@ -1,7 +1,6 @@
 // Mossbrook Keep offline support.
-// When you publish a new version of the game, change the number below (v1 to v2 and so on)
-// so every device throws away its old copy.
-const CACHE = 'mossbrook-v2';
+// The version below changes with every release so every device throws away its old copy.
+const CACHE = 'mossbrook-v3';
 const FILES = [
   './',
   './index.html',
@@ -11,6 +10,41 @@ const FILES = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',
+  './assets/towers/archer_A.webp',
+  './assets/towers/archer_AA.webp',
+  './assets/towers/archer_AB.webp',
+  './assets/towers/archer_B.webp',
+  './assets/towers/archer_BA.webp',
+  './assets/towers/archer_BB.webp',
+  './assets/towers/archer_base.webp',
+  './assets/towers/ballista_A.webp',
+  './assets/towers/ballista_AA.webp',
+  './assets/towers/ballista_AB.webp',
+  './assets/towers/ballista_B.webp',
+  './assets/towers/ballista_BA.webp',
+  './assets/towers/ballista_BB.webp',
+  './assets/towers/ballista_base.webp',
+  './assets/towers/cannon_A.webp',
+  './assets/towers/cannon_AA.webp',
+  './assets/towers/cannon_AB.webp',
+  './assets/towers/cannon_B.webp',
+  './assets/towers/cannon_BA.webp',
+  './assets/towers/cannon_BB.webp',
+  './assets/towers/cannon_base.webp',
+  './assets/towers/mage_A.webp',
+  './assets/towers/mage_AA.webp',
+  './assets/towers/mage_AB.webp',
+  './assets/towers/mage_B.webp',
+  './assets/towers/mage_BA.webp',
+  './assets/towers/mage_BB.webp',
+  './assets/towers/mage_base.webp',
+  './assets/towers/workshop_A.webp',
+  './assets/towers/workshop_AA.webp',
+  './assets/towers/workshop_AB.webp',
+  './assets/towers/workshop_B.webp',
+  './assets/towers/workshop_BA.webp',
+  './assets/towers/workshop_BB.webp',
+  './assets/towers/workshop_base.webp',
 ];
 
 self.addEventListener('install', event => {

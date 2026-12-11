@@ -10,6 +10,7 @@ A tower defence game that runs in the browser. It plays on Windows and Mac compu
 | `manifest.webmanifest` | Tells phones, tablets and computers how to install it as an app |
 | `sw.js` | Saves a copy on the device so the game works offline |
 | `icons/` | The app icons |
+| `assets/` | The game's artwork |
 
 ## Put it online with GitHub Pages (free)
 
@@ -34,10 +35,7 @@ Each device keeps its own progress (unlocked levels and stars), and it isn't sha
 
 ## Updating the game
 
-1. Upload the new `index.html` to the repository, replacing the old one.
-2. Open `sw.js` on GitHub, click the pencil icon, change `mossbrook-v1` to `mossbrook-v2` (then `v3` next time, and so on) and commit.
-
-Installed copies pick up the new version the next time they're opened with an internet connection. Occasionally it takes a second launch.
+New versions are pushed to this repository directly, and each one changes the version number in `sw.js` automatically. Installed copies pick up the new version the next time they're opened with an internet connection. Occasionally it takes a second launch.
 
 ## Good to know
 
