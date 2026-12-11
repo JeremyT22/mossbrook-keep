@@ -1,7 +1,7 @@
 // Mossbrook Keep offline support.
 // When you publish a new version of the game, change the number below (v1 to v2 and so on)
 // so every device throws away its old copy.
-const CACHE = 'mossbrook-v1';
+const CACHE = 'mossbrook-v2';
 const FILES = [
   './',
   './index.html',

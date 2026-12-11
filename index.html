@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1d2b1a">
@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Mossbrook">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="A cartoon tower defence game played in the browser with touch or mouse, across five unlockable levels from a sunny meadow to a volcano. Build archer, wizard, trap workshop and cannon towers beside winding roads, link different towers into combos, and choose a named upgrade path at every level to stop slimes, beetles, bats and a boss reaching the castle. Includes boulder and freeze powers and three difficulty settings.">
 <style>
 html,body{margin:0;height:100%;background:#1d2b1a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
@@ -33,7 +33,12 @@ const W = 1280, H = 800, TAU = Math.PI * 2;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 let scale = 1, dpr = 1, offX = 0, offY = 0, bgFactor = 1, UI = 1;
 const RU = () => Math.min(UI, 1.5);
-const CAN_FULL = !!document.documentElement.requestFullscreen && !navigator.standalone && !(window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches);
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = !!navigator.standalone || !!(window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches);
+const DE = document.documentElement, FS_REQ = DE.requestFullscreen || DE.webkitRequestFullscreen;
+const CAN_FULL = !STANDALONE && (!!FS_REQ || IOS);
+let homeHelp = false;
+const cam = { z: 1, x: 0, y: 0 };
 const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
 const FONT = 'system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
 const OUT = 'rgba(38,27,18,0.82)';
@@ -489,6 +494,7 @@ function newGame(levelIdx, diffKey) {
     cds: { boulder: D.startCd, freeze: D.startCd }, time: 0, result: null, waves: buildWaves(LEVELS[levelIdx], D),
   };
   ensureBg(levelIdx);
+  cam.z = 1; cam.x = 0; cam.y = 0;
   screen = 'play';
 }
 
@@ -944,20 +950,51 @@ function useAbility(key, x, y) {
 function hudButtons() {
   const z = 56 * UI, g = 8 * UI, list = [];
   if (CAN_FULL) list.push({ id: 'full', icon: '⛶' });
+  if (UI > 1.2) list.push({ id: 'zoom', icon: cam.z > 1.05 ? '🔍' : '🔎' });
   list.push({ id: 'sound', icon: SAVE.muted ? '🔇' : '🔊' }, { id: 'speed', text: G.speed === 1 ? '1×' : '2×' }, { id: 'pause', icon: '⏸️' });
   return list.map((b, i) => Object.assign(b, { x: W - 10 * UI - z - i * (z + g), y: 10 * UI, w: z, h: z }));
 }
 function abilPos() { return LV.abil.map((k, i) => ({ k, x: (62 + i * 100) * UI, y: H - 65 * UI })); }
 function showWaveBtn() { return !G.intro && (G.wave === 0 || (G.nextT != null && G.wave < G.waves.length)); }
+function clampCam() { cam.z = clamp(cam.z, 1, 2.6); cam.x = clamp(cam.x, 0, W - W / cam.z); cam.y = clamp(cam.y, 0, H - H / cam.z); }
+function toWorld(x, y) { return { x: x / cam.z + cam.x, y: y / cam.z + cam.y }; }
+function toScreen(x, y) { return { x: (x - cam.x) * cam.z, y: (y - cam.y) * cam.z }; }
+function zoomAt(sx, sy, nz) { const w = toWorld(sx, sy); cam.z = clamp(nz, 1, 2.6); cam.x = w.x - sx / cam.z; cam.y = w.y - sy / cam.z; clampCam(); if (G) G.menu = null; }
 function toLogical(ev) { return { x: (ev.clientX - offX) / scale, y: (ev.clientY - offY) / scale }; }
 function inRect(p, r) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
 
+const ptrs = new Map();
+let gest = null;
+const playing = () => screen === 'play' && G && !G.intro && !G.paused && !G.result && !homeHelp;
 cv.addEventListener('pointerdown', ev => {
   ev.preventDefault(); initAudio();
-  const p = toLogical(ev);
-  try { tap(p.x, p.y); } catch (e) { console.error(e); }
+  try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+  const p = toLogical(ev); ptrs.set(ev.pointerId, p);
+  if (ptrs.size === 1) gest = { sx: p.x, sy: p.y, moved: false, pinch: false };
+  else if (ptrs.size === 2 && playing()) { const [a, b] = [...ptrs.values()]; gest = { pinch: true, moved: true, d0: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), z0: cam.z }; G.menu = null; }
 });
-cv.addEventListener('pointermove', ev => { hoverPt = ev.pointerType === 'mouse' ? toLogical(ev) : null; });
+cv.addEventListener('pointermove', ev => {
+  const p = toLogical(ev);
+  hoverPt = ev.pointerType === 'mouse' ? p : null;
+  if (!ptrs.has(ev.pointerId) || !gest) return;
+  const prev = ptrs.get(ev.pointerId); ptrs.set(ev.pointerId, p);
+  if (gest.pinch) {
+    if (ptrs.size >= 2 && playing()) { const [a, b] = [...ptrs.values()]; zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, gest.z0 * Math.hypot(a.x - b.x, a.y - b.y) / gest.d0); }
+    return;
+  }
+  if (!gest.moved && Math.hypot(p.x - gest.sx, p.y - gest.sy) * scale > 10) gest.moved = true;
+  if (gest.moved && cam.z > 1 && playing()) { cam.x -= (p.x - prev.x) / cam.z; cam.y -= (p.y - prev.y) / cam.z; clampCam(); G.menu = null; }
+});
+function endPtr(ev, cancel) {
+  if (!ptrs.has(ev.pointerId)) return;
+  const p = toLogical(ev); ptrs.delete(ev.pointerId);
+  if (ptrs.size) return;
+  const g = gest; gest = null;
+  if (g && !g.pinch && !cancel && (!g.moved || cam.z <= 1)) { try { tap(g.moved ? g.sx : p.x, g.moved ? g.sy : p.y); } catch (e) { console.error(e); } }
+}
+cv.addEventListener('pointerup', e => endPtr(e));
+cv.addEventListener('pointercancel', e => endPtr(e, true));
+cv.addEventListener('wheel', ev => { ev.preventDefault(); if (!playing()) return; const p = toLogical(ev); zoomAt(p.x, p.y, cam.z * (ev.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
 cv.addEventListener('pointerleave', () => { hoverPt = null; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('touchend', initAudio, { passive: true });
@@ -968,23 +1005,15 @@ window.addEventListener('keydown', e => {
 });
 
 let uiBtns = [];
+let lastMapTap = { t: 0, x: 0, y: 0 };
 function tap(x, y) {
   const p = { x, y };
   for (const b of uiBtns) if (inRect(p, b)) { if (b.on) { sfx('click'); b.on(); } return; }
+  if (homeHelp) { homeHelp = false; return; }
   if (screen !== 'play' || G.result) return;
   if (G.intro) { G.intro = false; sfx('click'); return; }
   for (const b of hudButtons()) if (inRect(p, b)) { hudAction(b.id); return; }
   if (G.paused) return;
-  if (showWaveBtn() && Math.hypot(x - LV.btn[0], y - LV.btn[1]) < 42 * UI) { G.menu = null; G.mode = null; startWave(); return; }
-  for (const a of abilPos()) {
-    if (Math.hypot(x - a.x, y - a.y) < 44 * UI) {
-      G.menu = null;
-      if (G.cds[a.k] > 0) { sfx('nope'); return; }
-      G.mode = G.mode && G.mode.k === a.k ? null : { k: a.k };
-      sfx('click'); return;
-    }
-  }
-  if (G.mode) { if (useAbility(G.mode.k, x, y)) G.mode = null; return; }
   if (G.menu) {
     for (const it of G.menu.items) {
       if (Math.hypot(x - it.x, y - it.y) < 36 * RU()) {
@@ -995,33 +1024,51 @@ function tap(x, y) {
     }
     G.menu = null;
   }
-  let best = null, bd = 42 * Math.min(UI, 1.4);
-  for (const t of G.towers) { const d = Math.hypot(x - t.x, y - (t.y - 20)); if (d < bd) { bd = d; best = () => openTowerMenu(t); } }
+  if (showWaveBtn() && Math.hypot(x - LV.btn[0], y - LV.btn[1]) < 42 * UI) { G.menu = null; G.mode = null; startWave(); return; }
+  for (const a of abilPos()) {
+    if (Math.hypot(x - a.x, y - a.y) < 44 * UI) {
+      G.menu = null;
+      if (G.cds[a.k] > 0) { sfx('nope'); return; }
+      G.mode = G.mode && G.mode.k === a.k ? null : { k: a.k };
+      sfx('click'); return;
+    }
+  }
+  const wp = toWorld(x, y);
+  if (G.mode) { if (useAbility(G.mode.k, wp.x, wp.y)) G.mode = null; return; }
+  let best = null, bd = Math.max(34, 42 * Math.min(UI, 1.4) / cam.z);
+  for (const t of G.towers) { const d = Math.hypot(wp.x - t.x, wp.y - (t.y - 20)); if (d < bd) { bd = d; best = () => openTowerMenu(t); } }
   for (let i = 0; i < LV.spots.length; i++) {
     if (towerAtSpot(i)) continue;
-    const d = Math.hypot(x - LV.spots[i][0], y - LV.spots[i][1]);
+    const d = Math.hypot(wp.x - LV.spots[i][0], wp.y - LV.spots[i][1]);
     if (d < bd) { bd = d; best = () => openBuildMenu(i); }
   }
-  if (best) { best(); sfx('click'); }
+  if (best) { best(); sfx('click'); lastMapTap.t = 0; return; }
+  const now = performance.now();
+  if (now - lastMapTap.t < 400 && Math.hypot(x - lastMapTap.x, y - lastMapTap.y) < 60) { zoomAt(x, y, cam.z > 1.05 ? 1 : 1.8); lastMapTap.t = 0; }
+  else lastMapTap = { t: now, x, y };
 }
 function hudAction(id) {
   sfx('click');
   if (id === 'pause') { G.paused = true; G.menu = null; G.mode = null; }
   else if (id === 'speed') G.speed = G.speed === 1 ? 2 : 1;
   else if (id === 'sound') { SAVE.muted = !SAVE.muted; save(); }
-  else if (id === 'full') {
-    try {
-      if (!document.fullscreenElement) {
-        const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
-        if (r && r.then) r.then(() => { try { window.screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {});
-      } else if (document.exitFullscreen) document.exitFullscreen();
-    } catch (e) {}
-  }
+  else if (id === 'full') toggleFull();
+  else if (id === 'zoom') zoomAt(W / 2, H / 2, cam.z > 1.05 ? 1 : 1.8);
+}
+function toggleFull() {
+  try {
+    const inFs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (inFs) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (FS_REQ) {
+      const r = FS_REQ.call(DE);
+      if (r && r.then) r.then(() => { try { window.screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => { if (IOS) homeHelp = true; });
+    } else if (IOS) homeHelp = true;
+  } catch (e) { if (IOS) homeHelp = true; }
 }
 
 function ringPos(cx, cy, dx, dy) { const r = RU(); return { x: clamp(cx + dx * r, 46 * r, W - 46 * r), y: clamp(cy + dy * r, 72 * UI + 40 * r, H - 80 * r) }; }
 function openBuildMenu(i) {
-  const [x, y] = LV.spots[i];
+  const { x, y } = toScreen(LV.spots[i][0], LV.spots[i][1]);
   const types = LV.towers, n = types.length;
   const offs = n === 2 ? [[-70, -62], [70, -62]] : n === 3 ? [[-76, -56], [76, -56], [0, 88]] : n === 4 ? [[-72, -60], [72, -60], [-72, 74], [72, 74]] : [[-86, -40], [0, -92], [86, -40], [-62, 82], [62, 82]];
   const items = types.map((type, k) => {
@@ -1033,16 +1080,16 @@ function openBuildMenu(i) {
 }
 function openTowerMenu(t) {
   const items = [];
-  const opts = ['A', 'B'].filter(b => node(t, t.path + b));
+  const opts = ['A', 'B'].filter(b => node(t, t.path + b)), sc = toScreen(t.x, t.y - 20);
   opts.forEach((br, k) => {
     const N = node(t, t.path + br), dx = opts.length === 1 ? 0 : (k ? 74 : -74);
-    items.push({ ...ringPos(t.x, t.y - 20, dx, -78), icon: N.icon, label: N.name, cost: upCost(t, br), node: N, kind: 'up', type: t.type,
+    items.push({ ...ringPos(sc.x, sc.y, dx, -78), icon: N.icon, label: N.name, cost: upCost(t, br), node: N, kind: 'up', type: t.type,
       enabled: () => G.gold >= upCost(t, br), act: () => { if (upgradeTower(t, br)) openTowerMenu(t); } });
   });
   const refund = Math.floor(t.spent * 0.6);
-  items.push({ ...ringPos(t.x, t.y - 20, 0, 92), icon: '💰', label: 'Sell', cost: refund, sell: true, kind: 'sell',
+  items.push({ ...ringPos(sc.x, sc.y, 0, 92), icon: '💰', label: 'Sell', cost: refund, sell: true, kind: 'sell',
     enabled: () => true, act: () => { sellTower(t); G.menu = null; } });
-  G.menu = { kind: 'tower', x: t.x, y: t.y - 20, items, sel: null, tower: t };
+  G.menu = { kind: 'tower', x: sc.x, y: sc.y, items, sel: null, tower: t };
 }
 
 function speedWord(rate) { return rate <= 0.5 ? 'very fast' : rate < 1 ? 'fast' : rate < 2 ? 'medium' : 'slow'; }
@@ -1687,7 +1734,8 @@ function drawBoulder(b) {
 function drawParts(layer) {
   for (const p of G.parts) {
     const ground = p.k === 'scorch';
-    if ((layer === 'ground') !== ground) continue;
+    if ((layer === 'coin') !== (p.k === 'coin')) continue;
+    if (layer !== 'coin' && (layer === 'ground') !== ground) continue;
     const a = clamp(p.life / p.max, 0, 1);
     if (p.k === 'scorch') { ctx.globalAlpha = a * 0.35; ell(p.x, p.y, p.r * 1.3, p.r * 0.6, '#3a2a1a'); }
     else if (p.k === 'dot') { ctx.globalAlpha = a; circ(p.x, p.y, p.r, p.col); }
@@ -1696,7 +1744,7 @@ function drawParts(layer) {
     else if (p.k === 'ring') { const r = p.R * (1 - a) + p.r * a; ctx.globalAlpha = a; ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * 0.7, 0, 0, TAU); ctx.strokeStyle = `rgba(${p.col},1)`; ctx.lineWidth = 4; ctx.stroke(); ctx.fillStyle = `rgba(${p.col},0.2)`; ctx.fill(); }
     else if (p.k === 'text') { ctx.globalAlpha = a; text(p.text, p.x, p.y, 18, p.col, 'center', true, 'rgba(0,0,0,0.7)'); }
     else if (p.k === 'streak') { ctx.globalAlpha = a; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2); ctx.stroke(); }
-    else if (p.k === 'coin') { const f = 1 - a, x = p.sx + (150 - p.sx) * f * f, y = p.sy + (38 - p.sy) * f * f - Math.sin(f * Math.PI) * 60; ctx.globalAlpha = 1; circ(x, y, 7, '#ffd23f', '#a07a10', 2); }
+    else if (p.k === 'coin') { const f = 1 - a, st = toScreen(p.sx, p.sy), x = st.x + (150 * UI - st.x) * f * f, y = st.y + (38 * UI - st.y) * f * f - Math.sin(f * Math.PI) * 60; ctx.globalAlpha = 1; circ(x, y, 7, '#ffd23f', '#a07a10', 2); }
     else if (p.k === 'zap') {
       ctx.globalAlpha = a; ctx.lineJoin = 'round'; ctx.beginPath();
       for (let i = 0; i < p.pts.length - 1; i++) {
@@ -1913,7 +1961,7 @@ function drawHUD() {
   });
   let hint = null;
   if (G.mode) hint = ABILITIES[G.mode.k].hint;
-  else if (G.wave === 0 && !G.menu && !G.intro) hint = 'Tap a stone circle to build a tower, then press Start!';
+  else if (G.wave === 0 && !G.menu && !G.intro) hint = UI > 1.2 ? 'Tap a stone circle to build. Pinch or double-tap to zoom.' : 'Tap a stone circle to build a tower, then press Start!';
   if (hint) { ctx.font = `bold 20px ${FONT}`; const w = ctx.measureText(hint).width + 40; withScale(W / 2, 76 * UI, Math.min(UI, (W - 20) / w), () => { panelBox(W / 2 - w / 2, 76 * UI, w, 42, '#ffd23f'); text(hint, W / 2, 76 * UI + 21, 20, '#ffe27a'); }); }
   if (G.banner) { const a = Math.min(1, G.banner.t * 2); ctx.globalAlpha = a; withScale(W / 2, H / 2 - 140, Math.min(UI, 1.4), () => text(G.banner.text, W / 2, H / 2 - 140, 52, '#fff', 'center', true, 'rgba(60,20,10,0.85)')); ctx.globalAlpha = 1; }
 }
@@ -1980,9 +2028,24 @@ function renderTitle() {
     bigButton(x, y, 210, 72, D.label, sel ? ({ easy: '#3f9a44', normal: '#3c6fd6', hard: '#c73a2e' })[k] : '#5a5550', UI > 1.3 ? null : D.blurb, () => { SAVE.diff = k; save(); });
     if (sel) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; rrect(x - 4, y - 4, 218, 80, 18); ctx.stroke(); }
   });
+  if (CAN_FULL) { const z = 56 * UI, bx = W - 10 * UI - z, by = 10 * UI; panelBox(bx, by, z, z); emoji('⛶', bx + z / 2, by + z / 2, 24 * UI); pushBtn(bx, by, z, z, toggleFull); }
   const done = Object.keys(SAVE.stars).some(k => k.startsWith((LEVELS.length - 1) + ':'));
   fitText(done ? '🏆 You saved Mossbrook! Try a harder setting for more stars.' : 'Beat a level to unlock the next one. Tap a level to play.', W / 2, 712, Math.min(19 * UI, 30), W - 40, done ? '#ffe27a' : '#fff', 'center', !!done);
-  fitText('Build different towers next to each other for combos, and pick an upgrade path at every level.', W / 2, 748, Math.min(17 * UI, 28), W - 40, 'rgba(255,255,255,0.85)', 'center', false);
+  fitText(IOS && !STANDALONE ? '📱 For full screen: tap Share, then Add to Home Screen' : 'Build different towers next to each other for combos, and pick an upgrade path at every level.', W / 2, 748, Math.min(17 * UI, 28), W - 40, 'rgba(255,255,255,0.85)', 'center', false);
+}
+function drawHomeHelp() {
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
+  const pw = 700, ph = 400;
+  ctx.save(); const k = Math.min(UI, (H - 24) / ph, (W - 24) / pw); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2);
+  const x = W / 2 - pw / 2, y = H / 2 - ph / 2;
+  panelBox(x, y, pw, ph, '#ffd23f');
+  text('Play full screen', W / 2, y + 48, 36, '#ffe27a', 'center', true, 'rgba(0,0,0,0.4)');
+  text("iPhones don't let games go full screen in Safari,", W / 2, y + 96, 20, '#fff', 'center', false);
+  text('but you can install Mossbrook Keep instead:', W / 2, y + 124, 20, '#fff', 'center', false);
+  const steps = ['Tap Share (on newer iPhones it is in the ⋯ menu)', 'Choose "Add to Home Screen", then Add', 'Open Mossbrook from your Home Screen'];
+  steps.forEach((st, i) => { circ(x + 70, y + 178 + i * 52, 17, '#3c6fd6', OUT, 2); text(String(i + 1), x + 70, y + 179 + i * 52, 18, '#fff'); text(st, x + 102, y + 178 + i * 52, 21, '#fff', 'left', false); });
+  bigButton(W / 2 - 110, y + ph - 82, 220, 64, 'OK', '#3f9a44', null, () => { homeHelp = false; });
+  ctx.restore();
 }
 function renderPause() {
   ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, H);
@@ -2014,7 +2077,8 @@ function renderEnd() {
 function render() {
   uiBtns = [];
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
-  if (screen === 'title' || !G) { renderTitle(); return; }
+  if (screen === 'title' || !G) { renderTitle(); if (homeHelp) drawHomeHelp(); return; }
+  ctx.save(); ctx.transform(cam.z, 0, 0, cam.z, -cam.x * cam.z, -cam.y * cam.z);
   ctx.drawImage(ensureBg(G.level), 0, 0, W, H);
   const m = G.menu;
   let prevType = null;
@@ -2040,12 +2104,15 @@ function render() {
   for (const p of G.proj) drawProj(p);
   drawParts('air');
   drawAmbient();
+  ctx.restore();
+  drawParts('coin');
   if (G.flash > 0) { ctx.fillStyle = `rgba(255,40,40,${G.flash * 0.5})`; ctx.fillRect(0, 0, W, H); }
-  if (m) drawMenu(m);
   drawHUD();
+  if (m) drawMenu(m);
   if (G.intro) drawIntro();
   else if (G.paused && !G.result) renderPause();
   if (G.result) renderEnd();
+  if (homeHelp) drawHomeHelp();
 }
 
 // ===================================================================
@@ -2084,7 +2151,7 @@ window.__td = {
   ability: (k, x, y) => G.cds[k] <= 0 && LV.abil.includes(k) && useAbility(k, x, y),
   get G() { return G; }, get LV() { return LV; }, LEVELS, TOWERS, tap, upCost: (i, br) => upCost(G.towers[i], br),
   spawn: (t, road, d) => spawnEnemy(t, road || 0, d || 0),
-  setUI: v => { UI = v; },
+  setUI: v => { UI = v; }, cam, zoomAt, toWorld, toScreen,
   unlockAll: () => { SAVE.unlocked = LEVELS.length; save(); },
 };
 }
