@@ -162,15 +162,15 @@ const QUAD = [{ x: -0.3, ph: Math.PI, far: true }, { x: 0.2, ph: 0, far: true },
 const HEXA = [{ x: -0.32, ph: 0, far: true }, { x: 0, ph: Math.PI, far: true }, { x: 0.3, ph: 0, far: true }, { x: -0.26, ph: Math.PI }, { x: 0.05, ph: 0 }, { x: 0.34, ph: Math.PI }];
 const CREEP_ART = {
   slime: { img: 'slime', size: 2.3, gait: 'goo' }, slimelet: { img: 'slime', size: 2.3, gait: 'goo' }, bigslime: { img: 'bigslime', size: 2.3, gait: 'goo' },
-  brute: { img: 'brute_torso', arm: 'brute_arm', ax: 0.2, ay: 0.38, armLen: 0.5, aswing: 0.5, abase: 0, leg: 'brute_leg', legs: BIPED, legLen: 0.32, swing: 0.5, rate: 6, size: 2.5 },
-  boss: { img: 'boss_torso', arm: 'boss_arm', ax: 0.2, ay: 0.4, armLen: 0.5, aswing: 0.45, abase: 0, leg: 'boss_leg', legs: BIPED, legLen: 0.3, swing: 0.45, rate: 5, size: 2.5 },
+  brute: { img: 'brute_torso', arm: 'brute_arm', ax: 0.4, ay: 0.55, armLen: 0.4, aswing: 0.45, abase: 0, aside: true, leg: 'brute_leg', legs: BIPED, legLen: 0.32, swing: 0.5, rate: 6, size: 2.5 },
+  boss: { img: 'boss_torso', arm: 'boss_arm', ax: 0.4, ay: 0.55, armLen: 0.4, aswing: 0.4, abase: 0, aside: true, leg: 'boss_leg', legs: BIPED, legLen: 0.3, swing: 0.45, rate: 5, size: 2.5 },
   boar: { img: 'boar_body', leg: 'boar_leg', legs: QUAD, legLen: 0.34, swing: 0.5, rate: 9, size: 2.2 },
   beetle: { img: 'beetle_body', leg: 'beetle_leg', legs: HEXA, legLen: 0.3, swing: 0.5, rate: 16, size: 1.9 },
   shell: { img: 'shell_body', leg: 'shell_leg', legs: QUAD, legLen: 0.26, swing: 0.35, rate: 5, size: 2.1 },
-  mole: { img: 'mole_torso', arm: 'mole_arm', ax: 0.15, ay: 0.45, armLen: 0.42, aswing: 0.5, abase: 0, leg: 'mole_leg', legs: BIPED, legLen: 0.24, swing: 0.5, rate: 8, size: 2.3 },
+  mole: { img: 'mole_torso', arm: 'mole_arm', ax: 0.38, ay: 0.55, armLen: 0.36, aswing: 0.5, abase: 0, aside: true, leg: 'mole_leg', legs: BIPED, legLen: 0.24, swing: 0.5, rate: 8, size: 2.3 },
   mummy: { img: 'mummy_torso', arm: 'mummy_arm', ax: 0.06, ay: 0.4, armLen: 0.5, aswing: 0.12, abase: -1.45, leg: 'mummy_leg', legs: BIPED, legLen: 0.3, swing: 0.4, rate: 5, size: 2.4 },
   crab: { img: 'crab_body', leg: 'crab_leg', legs: HEXA, legLen: 0.3, swing: 0.4, rate: 12, size: 2.0 },
-  shroom: { img: 'shroom_torso', arm: 'shroom_arm', ax: 0.05, ay: 0.62, armLen: 0.34, aswing: 0.6, abase: 0, leg: 'shroom_leg', legs: BIPED, legLen: 0.28, swing: 0.5, rate: 8, size: 2.4 },
+  shroom: { img: 'shroom_torso', arm: 'shroom_arm', ax: 0.3, ay: 0.68, armLen: 0.3, aswing: 0.6, abase: 0, aside: true, leg: 'shroom_leg', legs: BIPED, legLen: 0.28, swing: 0.5, rate: 8, size: 2.4 },
   wisp: { img: 'wisp', size: 2.3, gait: 'float' }, ghost: { img: 'ghost', size: 2.4, gait: 'float' },
   mender: { img: 'mender', size: 2.4, gait: 'hop' }, sorcerer: { img: 'sorcerer', size: 2.6, gait: 'float' },
   bat: { img: 'bat_body', wing: 'bat_wing', span: 1.25, wx: 0.22, wy: 0.62, size: 2.0, gait: 'fly' },
@@ -221,7 +221,7 @@ function drawCreep(e, r, dir, seed, moving) {
   const leg = (l) => {
     if (uk === 'shell') return;
     const hx = l.x * BW, ang = walk ? Math.sin(ph + l.ph) * a.swing : 0, lift = walk ? Math.max(0, Math.cos(ph + l.ph)) * L * 0.12 : 0;
-    const hy = bodyY + BH * 0.06 - BH * (1 - bottomAt(m, 0.5 + l.x)) + L * 0.12;
+    const hy = bodyY + BH * 0.06 - BH * (1 - bottomAt(m, 0.5 + l.x)) - L * 0.18;
     ctx.save(); ctx.translate(hx, hy - lift); ctx.rotate(-ang);
     ctx.drawImage(l.far ? CDARK[a.leg] : CIMG[a.leg], -lm.px * lk, -lm.py * lk, LW, L);
     if (flash) { ctx.globalAlpha *= 0.75; ctx.drawImage(CWHITE[a.leg], -lm.px * lk, -lm.py * lk, LW, L); ctx.globalAlpha /= 0.75; }
@@ -233,17 +233,18 @@ function drawCreep(e, r, dir, seed, moving) {
   const arm = (far) => {
     if (!a.arm || uk === 'shell') return;
     const am = CREEP_META[a.arm], AL = BH * a.armLen, ak = AL / am.h, ang = a.abase + (walk ? Math.sin(ph + (far ? 0 : Math.PI)) * a.aswing : Math.sin(animT * 2 + seed) * 0.05);
-    ctx.save(); ctx.translate((far ? -1 : 1) * a.ax * BW, bodyY + BH * 0.06 - BH * (1 - a.ay)); ctx.rotate(tilt - ang);
+    const side = far ? -1 : 1;
+    ctx.save(); ctx.translate(side * a.ax * BW, bodyY + BH * 0.06 - BH * (1 - a.ay)); ctx.rotate(tilt - ang + (a.aside ? -side * 0.18 : 0));
     if (far && !CDARK[a.arm]) CDARK[a.arm] = tintCopy(CIMG[a.arm], '#000', 0.35);
-    ctx.drawImage(far ? CDARK[a.arm] : CIMG[a.arm], -am.px * ak, -am.py * ak, am.w * ak, AL);
+    ctx.drawImage(far && !a.aside ? CDARK[a.arm] : CIMG[a.arm], -am.px * ak, -am.py * ak, am.w * ak, AL);
     if (flash) { ctx.globalAlpha *= 0.75; ctx.drawImage(CWHITE[a.arm], -am.px * ak, -am.py * ak, am.w * ak, AL); ctx.globalAlpha /= 0.75; }
     ctx.restore();
   };
-  arm(true);
+  arm(true); if (a.aside) arm(false);
   ctx.save(); ctx.translate(0, bodyY + BH * 0.06); ctx.rotate(tilt);
   img(fr, -BW / 2, -BH, BW, BH);
   ctx.restore();
-  arm(false);
+  if (!a.aside) arm(false);
   if (uk === 'shell') { ctx.globalAlpha = 0.5 + Math.sin(animT * 12) * 0.2; ctx.strokeStyle = '#bfefff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, bodyY - BH * 0.4, BW * 0.6, BH * 0.62, 0, 0, TAU); ctx.stroke(); }
   ctx.globalAlpha = 1; return true;
 }
