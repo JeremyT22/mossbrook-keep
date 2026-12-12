@@ -1,6 +1,6 @@
 // Mossbrook Keep offline support.
 // The version below changes with every release so every device throws away its old copy.
-const CACHE = 'mossbrook-v8';
+const CACHE = 'mossbrook-v9';
 const FILES = [
   './',
   './index.html',

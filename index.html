@@ -1007,6 +1007,11 @@ function startWave() {
   if (G.nextT != null && G.wave > 0) {
     const bonus = Math.round(G.nextT * 1.5);
     if (bonus > 0) { G.gold += bonus; popup('+' + bonus, LV.btn[0], LV.btn[1] - 50, '#ffd84a'); sfx('coin'); }
+    // calling early skips the countdown, so ability cooldowns skip the same time
+    const skip = G.nextT;
+    if (skip > 0.5) LV.abil.forEach((k, i) => {
+      if (G.cds[k] > 0) { G.cds[k] = Math.max(0, G.cds[k] - skip); (G.skipFx = G.skipFx || {})[k] = { n: Math.round(skip), t: 1.4 }; }
+    });
   }
   for (const [type, n, gap, del, road] of G.waves[G.wave].groups) for (let i = 0; i < n; i++) G.spawnQ.push({ t: del + i * gap, type, road: road || 0 });
   G.spawnQ.sort((a, b) => a.t - b.t);
@@ -1093,6 +1098,7 @@ function popup(text, x, y, col) { G.parts.push({ k: 'text', text, x, y, vy: -40,
 // ===================================================================
 function update(dt) {
   G.time += dt;
+  if (G.skipFx) for (const k in G.skipFx) { G.skipFx[k].t -= dt; if (G.skipFx[k].t <= 0) delete G.skipFx[k]; }
   for (const k in G.cds) G.cds[k] = Math.max(0, G.cds[k] - dt);
   if (G.banner) { G.banner.t -= dt; if (G.banner.t <= 0) G.banner = null; }
   G.flash = Math.max(0, G.flash - dt);
@@ -2538,6 +2544,8 @@ function drawHUD() {
       text(String(Math.ceil(cd)), a.x, a.y, 26, '#fff', 'center', true, 'rgba(0,0,0,0.6)');
     }
     text(A.name, a.x, a.y + 52, 15, '#fff', 'center', true, 'rgba(0,0,0,0.7)');
+    const sf = G.skipFx && G.skipFx[a.k];
+    if (sf && sf.t > 0) { ctx.globalAlpha = Math.min(1, sf.t); text('-' + sf.n + 's', a.x, a.y - 52 - (1.4 - sf.t) * 18, 20, '#9fe0ff', 'center', true, 'rgba(0,0,0,0.7)'); ctx.globalAlpha = 1; }
   });
   let hint = null;
   if (G.mode) hint = ABILITIES[G.mode.k].hint;
